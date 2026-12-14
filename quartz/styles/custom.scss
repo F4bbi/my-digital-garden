@@ -151,6 +151,26 @@ h6 {
   }
 }
 
+// Explorer: an Obsidian-like highlight behind the hovered note or folder. The negative margin
+// matches the padding, so the text stays where it was.
+.explorer {
+  .folder-container,
+  .nav-file-title {
+    border-radius: 6px;
+    padding: 0.05rem 0.4rem;
+    margin: 0 -0.4rem;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: var(--highlight);
+    }
+  }
+
+  .nav-file-title {
+    display: block;
+  }
+}
+
 // The note's title (rendered by article-title above the content) takes the old H1 color.
 .article-title {
   color: #d04255;

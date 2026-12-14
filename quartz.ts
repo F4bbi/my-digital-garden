@@ -14,6 +14,26 @@ ExternalPlugin.Explorer({
     }
     return node
   },
+  // Quartz's default (no tags folder), plus Excalidraw drawings: they are embedded in notes, not
+  // notes of their own, so drawings and folders holding only drawings stay out of the explorer.
+  // Iterative on purpose: a named inner function gets wrapped in esbuild's `__name` helper, which
+  // the browser doesn't have.
+  filterFn: (node) => {
+    if (node.slugSegment === "tags") return false
+    const stack = [node]
+    let files = 0
+    while (stack.length > 0) {
+      const n = stack.pop()!
+      if (n.isFolder) {
+        stack.push(...n.children)
+        continue
+      }
+      files++
+      const filePath = n.data?.filePath
+      if (!(typeof filePath === "string" && filePath.endsWith(".excalidraw.md"))) return true
+    }
+    return files === 0
+  },
 })
 
 const config = await loadQuartzConfig()
