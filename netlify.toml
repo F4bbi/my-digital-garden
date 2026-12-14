@@ -1,14 +1,9 @@
+# Quartz build (docs/hosting.md → Netlify). Plugins are not in the repo: install them from
+# quartz.lock.json, then build into public/.
 [build]
-  publish = "dist"
-  command = "npm install && npm run build"
+  command = "npx quartz plugin install && npx quartz build"
+  publish = "public"
 
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/:splat"
-  status = 200
-
-[[redirects]]
-  from = "/*"
-  to = "/404"
-  status = 404
-
+[build.environment]
+  # Quartz needs Node >= 22.22 (package.json engines, engine-strict in .npmrc).
+  NODE_VERSION = "22"
