@@ -1,6 +1,8 @@
 ---
 created: 2023-02-23T22:50:20.400Z
 modified: 2026-12-14T10:53:57.691Z
+cssclasses:
+  - folder-note
 title: 🗣️ Cracking the Coding Interview
 ---
 Cracking the Coding Interview is a book written by Gayle Laakmann McDowell, which is intended to help job seekers prepare for technical interviews at software companies. It also includes information on various topics such as big O notation, data structures and algorithms, and 189 programming interview questions, ranging from the basics to the trickiest algorithm problems.

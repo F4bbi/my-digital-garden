@@ -1,6 +1,8 @@
 ---
 created: 2025-04-06T13:48:58.993Z
 modified: 2026-11-21T16:09:52.592Z
+cssclasses:
+  - folder-note
 title: 🔖 Quotes
 ---
 

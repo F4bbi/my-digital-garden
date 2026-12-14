@@ -171,6 +171,12 @@ h6 {
   }
 }
 
+// A folder note (scripts/sync-vault.mjs marks it `folder-note`) is its folder's page: show the
+// note alone, without "N items under this folder" and the listing that follow it.
+article.folder-note + .page-listing {
+  display: none;
+}
+
 // The note's title (rendered by article-title above the content) takes the old H1 color.
 .article-title {
   color: #d04255;

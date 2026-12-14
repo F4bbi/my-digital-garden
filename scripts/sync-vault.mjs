@@ -239,6 +239,15 @@ function main() {
       // Published at its folder's URL; netlify.toml redirects the old DG URLs of these.
       doc.delete("permalink")
       folderNoteDirs.add(path.posix.dirname(note.rel))
+      // The folder page shows the note alone, without the folder listing (custom.scss).
+      let classes = doc.get("cssclasses")
+      if (!YAML.isSeq(classes)) {
+        doc.set("cssclasses", doc.createNode(classes == null ? [] : [classes]))
+        classes = doc.get("cssclasses")
+      }
+      if (!classes.items.some((i) => String(i.value ?? i) === "folder-note")) {
+        classes.add("folder-note")
+      }
     } else if (!doc.has("permalink")) {
       doc.set("permalink", dgPerma != null ? String(dgPerma) : dgPermalink(noExt))
     }
