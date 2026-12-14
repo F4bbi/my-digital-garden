@@ -1,6 +1,6 @@
 ---
 created: 2025-04-06T13:48:58.993Z
-modified: 2026-12-14T14:28:37.641Z
+modified: 2026-12-14T14:48:47.002Z
 cssclasses:
   - folder-note
 title: 🔖 Quotes
@@ -8,7 +8,7 @@ title: 🔖 Quotes
 
 ## Siate curiosi. Leggete molto. Provate cose nuove.
 
-Alberto Montresor, Professor of Algorithms and Data Structures at the University Of Trento, congratulating us at the end of the Reply Challenge 2023, in which the University of Trento ranked first among all universities worldwide:
+Alberto Montresor, Professor of Algorithms and Data Structures at the University of Trento, congratulating all the teams at the end of the 2023 Reply Challenge after our university ranked first worldwide:
 
 Ovviamente, devo ringraziare voi per il successo della serata e non posso che essere orgoglioso di quello che avete fatto. Ho visto tutti voi, anche quelli del secondo anno, affrontare il problema fino all'ultimo. Già questo è una motivazione sufficiente per organizzare le challenge.
 
