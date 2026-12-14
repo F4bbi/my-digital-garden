@@ -128,63 +128,38 @@ function main() {
   }
   const home = homes[0]
 
-  // 4. Wipe output.
-  fs.rmSync(contentDir, { recursive: true, force: true })
-  fs.mkdirSync(contentDir, { recursive: true })
-
-  const copyWithTimes = (srcRel, outRel, data) => {
-    const src = path.join(vault, srcRel)
-    const out = path.join(contentDir, outRel)
-    fs.mkdirSync(path.dirname(out), { recursive: true })
-    if (data === undefined) fs.copyFileSync(src, out)
-    else fs.writeFileSync(out, data)
-    const st = fs.statSync(src)
-    fs.utimesSync(out, st.atime, st.mtime)
+  // Output paths: folders get the slug DG uses in note URLs (`🕹️ Projects` → `projects`), so
+  // folder pages have clean URLs that match their notes'; file names stay as in the vault.
+  const slugDirs = new Map() // output dir → vault dir, to catch two folders with the same slug
+  const outDirOf = (dir) => {
+    if (dir === ".") return ""
+    const out = dir
+      .split("/")
+      .map((seg) => dgSlugSegment(seg) || seg)
+      .join("/")
+    const prev = slugDirs.get(out)
+    if (prev !== undefined && prev !== dir) {
+      console.error(`Folders "${prev}" and "${dir}" would both be published as "${out}"`)
+      process.exit(1)
+    }
+    slugDirs.set(out, dir)
+    return out
+  }
+  const joinOut = (dir, name) => (dir ? `${dir}/${name}` : name)
+  // A note named like its folder (compared as slugs, so `🔖 Quotes/Quotes.md` counts) is the
+  // folder's page, as Quartz treats it anyway.
+  const isFolderNote = (rel) => {
+    const dir = path.posix.dirname(rel)
+    if (dir === ".") return false
+    const slug = dgSlugSegment(path.posix.basename(rel, ".md"))
+    return slug !== "" && slug === dgSlugSegment(path.posix.basename(dir))
+  }
+  const outPathOf = (rel) => {
+    if (rel === home.rel) return "index.md"
+    const outDir = outDirOf(path.posix.dirname(rel))
+    return joinOut(outDir, isFolderNote(rel) ? "index.md" : path.posix.basename(rel))
   }
 
-  // 5. Write notes.
-  for (const note of published) {
-    const { doc } = note
-    const dgPerma = doc.get("dg-permalink")
-    for (const item of [...doc.contents.items]) {
-      const k = String(item.key?.value ?? item.key)
-      if (k.startsWith("dg-")) doc.delete(item.key)
-    }
-    // Dates from the vault file, as DG did: they survive copying and deploying (git checkouts
-    // and copies don't keep the file's creation time). Explicit frontmatter dates win.
-    const srcStat = fs.statSync(path.join(vault, note.rel))
-    if (!doc.has("created") && !doc.has("date")) doc.set("created", srcStat.birthtime.toISOString())
-    if (!["modified", "updated", "lastmod"].some((k) => doc.has(k))) {
-      doc.set("modified", srcStat.mtime.toISOString())
-    }
-    const noExt = note.rel.replace(/\.md$/, "")
-    if (note.home) {
-      doc.delete("permalink")
-      const name = path.posix.basename(noExt)
-      if (!doc.has("title")) doc.set("title", name)
-      let aliases = doc.get("aliases")
-      if (!YAML.isSeq(aliases)) {
-        const prev = aliases == null ? [] : [aliases]
-        doc.set("aliases", doc.createNode(prev))
-        aliases = doc.get("aliases")
-      }
-      if (!aliases.items.some((i) => String(i.value ?? i) === name)) aliases.add(name)
-    } else if (!doc.has("permalink")) {
-      doc.set("permalink", dgPerma != null ? String(dgPerma) : dgPermalink(noExt))
-    }
-    // Quartz shows the title (then the date) above the content, so the note's own H1 moves
-    // into `title` instead of being rendered a second time below them.
-    let body = note.body
-    const h1 = takeTitleH1(body)
-    if (h1) {
-      if (!doc.has("title")) doc.set("title", h1.title)
-      body = h1.body
-    }
-    copyWithTimes(note.rel, note.home ? "index.md" : note.rel, `---\n${String(doc)}---\n` + body)
-  }
-
-  // 6–7. Collect references and copy attachments.
-  const copied = new Set()
   const resolve = (target, noteRel) => {
     const noteDir = path.posix.dirname(noteRel)
     for (const t of [target, target + ".md"]) {
@@ -203,6 +178,107 @@ function main() {
     }
     return undefined
   }
+
+  // 4. Wipe output.
+  fs.rmSync(contentDir, { recursive: true, force: true })
+  fs.mkdirSync(contentDir, { recursive: true })
+
+  const copyWithTimes = (srcRel, outRel, data) => {
+    const src = path.join(vault, srcRel)
+    const out = path.join(contentDir, outRel)
+    fs.mkdirSync(path.dirname(out), { recursive: true })
+    if (data === undefined) fs.copyFileSync(src, out)
+    else fs.writeFileSync(out, data)
+    const st = fs.statSync(src)
+    fs.utimesSync(out, st.atime, st.mtime)
+  }
+
+  // 5. Write notes.
+  const folderDates = new Map() // vault dir → newest { created, modified } of the notes below it
+  const folderNoteDirs = new Set()
+  for (const note of published) {
+    const { doc } = note
+    const dgPerma = doc.get("dg-permalink")
+    for (const item of [...doc.contents.items]) {
+      const k = String(item.key?.value ?? item.key)
+      if (k.startsWith("dg-")) doc.delete(item.key)
+    }
+    // Dates from the vault file, as DG did: they survive copying and deploying (git checkouts
+    // and copies don't keep the file's creation time). Explicit frontmatter dates win.
+    const srcStat = fs.statSync(path.join(vault, note.rel))
+    if (!doc.has("created") && !doc.has("date")) doc.set("created", srcStat.birthtime.toISOString())
+    if (!["modified", "updated", "lastmod"].some((k) => doc.has(k))) {
+      doc.set("modified", srcStat.mtime.toISOString())
+    }
+    if (!note.home) {
+      const created = new Date(doc.get("created") ?? doc.get("date") ?? srcStat.birthtime)
+      const modifiedRaw = ["modified", "updated", "lastmod"].map((k) => doc.get(k)).find(Boolean)
+      const modified = new Date(modifiedRaw ?? srcStat.mtime)
+      for (let dir = path.posix.dirname(note.rel); dir !== "."; dir = path.posix.dirname(dir)) {
+        const d = folderDates.get(dir)
+        if (!d) folderDates.set(dir, { created, modified })
+        else {
+          if (created > d.created) d.created = created
+          if (modified > d.modified) d.modified = modified
+        }
+      }
+    }
+    const noExt = note.rel.replace(/\.md$/, "")
+    if (note.home) {
+      doc.delete("permalink")
+      const name = path.posix.basename(noExt)
+      if (!doc.has("title")) doc.set("title", name)
+      let aliases = doc.get("aliases")
+      if (!YAML.isSeq(aliases)) {
+        const prev = aliases == null ? [] : [aliases]
+        doc.set("aliases", doc.createNode(prev))
+        aliases = doc.get("aliases")
+      }
+      if (!aliases.items.some((i) => String(i.value ?? i) === name)) aliases.add(name)
+    } else if (isFolderNote(note.rel)) {
+      // Published at its folder's URL; netlify.toml redirects the old DG URLs of these.
+      doc.delete("permalink")
+      folderNoteDirs.add(path.posix.dirname(note.rel))
+    } else if (!doc.has("permalink")) {
+      doc.set("permalink", dgPerma != null ? String(dgPerma) : dgPermalink(noExt))
+    }
+    // Quartz shows the title (then the date) above the content, so the note's own H1 moves
+    // into `title` instead of being rendered a second time below them.
+    let body = note.body
+    // A folder note is its folder's page: titled like the folder (emoji included), as the
+    // generated folder pages are, unless the vault sets a title.
+    if (isFolderNote(note.rel) && !doc.has("title")) {
+      doc.set("title", path.posix.basename(path.posix.dirname(note.rel)))
+    }
+    const h1 = takeTitleH1(body)
+    if (h1) {
+      if (!doc.has("title")) doc.set("title", h1.title)
+      body = h1.body
+    }
+    // Wikilinks written with a vault path point at the renamed folders now.
+    body = body.replace(wikilinkRe, (link, _bang, target) => {
+      if (!target.includes("/")) return link
+      const hit = resolve(target.trim(), note.rel)
+      if (!hit) return link
+      return link.replace(target, outPathOf(hit).replace(/\.md$/, ""))
+    })
+    copyWithTimes(note.rel, outPathOf(note.rel), `---\n${String(doc)}---\n` + body)
+  }
+
+  // Folder pages: the folder's name as title (the URL is the slug) and the newest dates of the
+  // notes anywhere below it, which folder listings show and sort by.
+  for (const [dir, dates] of folderDates) {
+    if (folderNoteDirs.has(dir)) continue
+    const fm = YAML.stringify({
+      title: path.posix.basename(dir),
+      created: dates.created.toISOString(),
+      modified: dates.modified.toISOString(),
+    })
+    fs.writeFileSync(path.join(contentDir, joinOut(outDirOf(dir), "index.md")), `---\n${fm}---\n`)
+  }
+
+  // 6–7. Collect references and copy attachments.
+  const copied = new Set()
 
   const queue = published.map((n) => ({ rel: n.rel, text: n.body }))
   while (queue.length > 0) {
@@ -232,7 +308,7 @@ function main() {
       if (hit.endsWith(".md") && !isExcalidraw) continue
       if (copied.has(hit)) continue
       copied.add(hit)
-      copyWithTimes(hit, hit)
+      copyWithTimes(hit, outPathOf(hit))
       if (isExcalidraw)
         queue.push({ rel: hit, text: fs.readFileSync(path.join(vault, hit), "utf8") })
     }

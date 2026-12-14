@@ -1,17 +1,8 @@
-# Quartz v5
+# Fabbi's Digital Garden
 
-> “[One] who works with the door open gets all kinds of interruptions, but [they] also occasionally gets clues as to what the world is and what might be important.” — Richard Hamming
+This is the source code for [fabbi.dev](https://fabbi.dev), a digital garden filled with growing notes, essays, and eventual projects in mind.
 
-Quartz is a set of tools that helps you publish your [digital garden](https://jzhao.xyz/posts/networked-thought) and notes as a website for free.
+**But what is a digital garden?**
 
-🔗 Read the documentation and get started: https://quartz.jzhao.xyz/
-
-[Join the Discord Community](https://discord.gg/cRFFHYye7t)
-
-## Sponsors
-
-<p align="center">
-  <a href="https://github.com/sponsors/jackyzha0">
-    <img src="https://cdn.jsdelivr.net/gh/jackyzha0/jackyzha0/sponsorkit/sponsors.svg" />
-  </a>
-</p>
+If you want a well-made answer, [this page](https://github.com/MaggieAppleton/digital-gardeners) is all you need. Otherwise, you just need to know that a digital garden is a collection of imperfect notes, essays, and ideas growing slowly over time.
+Unlike a blog, a garden is a collection of ideas that aren't strictly organised by their publication date. Here you will find all my notes written in Obsidian during my journey on computer science about data structures, algorithms, probability and statistics and more.

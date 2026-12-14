@@ -6,16 +6,11 @@ import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/conf
 // Serialized and run in the browser: keep it self-contained.
 ExternalPlugin.Explorer({
   mapFn: (node) => {
+    // Folders show their index page's title: the vault folder name (scripts/sync-vault.mjs).
+    if (node.isFolder) return node
     const filePath = node.data?.filePath
-    if (typeof filePath !== "string") return node
-    const parts = filePath.split("/")
-    const fileName = parts[parts.length - 1]
-    if (!node.isFolder) {
-      node.displayName = fileName.replace(/\.md$/, "")
-    } else if (fileName !== "index.md") {
-      // A folder note (`Folder/Folder.md`); generated folder pages (`…/index.md`) already show
-      // the folder name.
-      node.displayName = parts[parts.length - 2]
+    if (typeof filePath === "string") {
+      node.displayName = filePath.slice(filePath.lastIndexOf("/") + 1).replace(/\.md$/, "")
     }
     return node
   },
