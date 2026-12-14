@@ -132,6 +132,11 @@ plugins:
       display: all
   - source: "@quartz-community/alias-redirects"
     enabled: true
+    options:
+      # Off: it redirects `Folder/My-Note` to `folder/my-note`, but Netlify matches URLs
+      # case-insensitively, so it served that redirect at the page's own URL (a loop). The old
+      # Digital Garden URLs were all lowercase anyway.
+      enableCaseRedirects: false
   - source: "@quartz-community/short-permalinks"
     enabled: true
     options:
