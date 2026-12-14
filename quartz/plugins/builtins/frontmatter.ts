@@ -290,7 +290,14 @@ export const Frontmatter: QuartzTransformerPlugin<FrontmatterConfig> = (userOpts
             const pathSlug = file.data.relativePath
               ? slugifyFilePath(file.data.relativePath)
               : undefined
-            if (pathSlug && file.data.slug && file.data.slug !== pathSlug) aliases.push(pathSlug)
+            // Not when they differ only in case: hosts like Netlify match URLs case-insensitively,
+            // so the redirect would be served at the page's own address and loop.
+            if (
+              pathSlug &&
+              file.data.slug &&
+              file.data.slug.toLowerCase() !== pathSlug.toLowerCase()
+            )
+              aliases.push(pathSlug)
             if (aliases.length > 0) {
               file.data.aliases = aliases
               allSlugs.push(...aliases)
