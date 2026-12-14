@@ -7,3 +7,15 @@
 [build.environment]
   # Quartz needs Node >= 22.22 (package.json engines, engine-strict in .npmrc).
   NODE_VERSION = "22"
+
+# Folder notes (a note named like its folder) are published at the folder's URL, whatever their
+# permalink: keep their old Digital Garden URLs working.
+[[redirects]]
+  from = "/notes/competitive-programming/cracking-the-coding-interview/cracking-the-coding-interview/"
+  to = "/notes/competitive-programming/cracking-the-coding-interview/"
+  status = 301
+
+[[redirects]]
+  from = "/quotes/quotes/"
+  to = "/quotes/"
+  status = 301
